@@ -15,11 +15,11 @@ Item {
         property string lock
         property string signout
         property string sleep
-        property string hibernate
+        property string hibernate: sleep
         property string restart
         property string shutdown
-        property string forceRestart
-        property string forceShutdown
+        property string forceRestart: restart
+        property string forceShutdown: shutdown
     }
 
     component Settings: QtObject {
