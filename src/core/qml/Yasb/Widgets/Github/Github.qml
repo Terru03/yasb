@@ -50,8 +50,8 @@ Item {
         iconFont.weight: theme.bar.iconFont.weight
         iconFont.variableAxes: theme.bar.iconFont.variableAxes
         // The dot on the bar while there is something unread, and on each unread notification
-        property color badgeColor: "#ff4545"
-        property color unreadColor: "#58a6ff"
+        property color badgeColor: theme.colors.critical
+        property color unreadColor: theme.colors.accent
         // The popup: the theme's, unless set here
         property color popupColor: theme.popup.background
         property color popupBorderColor: theme.popup.border
@@ -111,7 +111,7 @@ Item {
     }
 
     readonly property bool dark: theme.dark
-    readonly property color errorColor: dark ? "#ff9991" : "#b42318"
+    readonly property color errorColor: theme.colors.critical
     readonly property string edge: bar.edge
     property real now: Date.now()
 

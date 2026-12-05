@@ -63,10 +63,10 @@ Item {
         property color upColor: theme.dark ? "#b39aff" : "#8457ce"
         property color internetColor: theme.dark ? "#8fd5a4" : "#237b45"
         // The chosen period's tab, and the card with the numbers of the pointed sample
-        property color tabColor: theme.dark ? "#414141" : "#ffffff"
-        property color tabBorderColor: "#e0e0e0"
-        property color detailColor: theme.dark ? "#303030" : "#ffffff"
-        property color detailBorderColor: theme.dark ? "#555555" : "#d3d3d3"
+        property color tabColor: theme.colors.card
+        property color tabBorderColor: theme.colors.cardBorder
+        property color detailColor: theme.colors.card
+        property color detailBorderColor: theme.colors.cardBorder
         // The popup: the theme's, unless set here
         property color popupColor: theme.popup.background
         property color popupBorderColor: theme.popup.border

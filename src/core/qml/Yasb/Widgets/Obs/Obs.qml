@@ -55,8 +55,8 @@ Item {
         property int popupWidth: 284
         // Popup alignment relative to the widget on a horizontal bar: left, right or center
         property string popupAlignment: "center"
-        property color liveColor: "#E81123"
-        property color pausedColor: "#FFB900"
+        property color liveColor: theme.colors.critical
+        property color pausedColor: theme.colors.warning
         // Text on the bar takes the theme's colour, and labels the bar's font; parts set in font replace the bar's
         property color textColor: theme.colors.text
         property font font
