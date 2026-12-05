@@ -58,18 +58,11 @@ class AudioInputService(QObject):
         self.volume_change_requested.connect(self._on_volume_change)
 
     def _initialize_audio(self):
-        """Fetch microphone and devices in background thread."""
+        """Fetch the device list in a background thread."""
 
         def fetch():
             try:
                 with self._cache_lock:
-                    if self._cached_microphone is None:
-                        mic = self._get_microphone_device()
-                        if mic:
-                            self._cached_microphone = mic
-                            if self._microphone_interface is None:
-                                self._microphone_interface = mic.EndpointVolume
-
                     if self._cached_devices is None:
                         devices = AudioUtilities.GetAllDevices(
                             data_flow=EDataFlow.eCapture.value, device_state=DEVICE_STATE.ACTIVE.value
@@ -188,7 +181,7 @@ class AudioInputService(QObject):
                 pass
 
     def get_microphone_interface(self) -> IAudioEndpointVolume | None:
-        """Get volume control interface for microphone."""
+        """Get the microphone interface on the same thread that registers its callback."""
         if self._microphone_interface is None:
             mic = self.get_microphone()
             if mic:
