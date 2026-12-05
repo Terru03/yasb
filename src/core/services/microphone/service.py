@@ -99,12 +99,13 @@ class AudioInputService(QObject):
 
     def register_widget(self, widget: AudioInputListener) -> None:
         """Add widget to the service."""
-        if widget not in self._widgets:
-            self._widgets.append(widget)
+        if widget in self._widgets:
+            return
+        self._widgets.append(widget)
 
         if len(self._widgets) == 1:
             self._initialize_audio()
-            self._register_callbacks()
+        self._register_callbacks()
 
     def unregister_widget(self, widget: AudioInputListener) -> None:
         """Remove widget from service."""
@@ -115,30 +116,47 @@ class AudioInputService(QObject):
 
     def _register_callbacks(self):
         """Hook up device and volume change notifications."""
-        try:
-            if self._enumerator and not self._device_callback:
-                self._device_callback = _SharedDeviceCallback(self)
-                self._enumerator.RegisterEndpointNotificationCallback(self._device_callback)
+        if self._enumerator and not self._device_callback:
+            try:
+                callback = _SharedDeviceCallback(self)
+                self._enumerator.RegisterEndpointNotificationCallback(callback)
+                self._device_callback = callback
+            except Exception as e:
+                logging.warning("Failed to register microphone device callback: %s", e)
 
-            volume = self.get_microphone_interface()
-            if volume and not self._volume_callback:
-                self._volume_callback = _SharedVolumeCallback(self)
-                volume.RegisterControlChangeNotify(self._volume_callback)
-        except Exception:
-            pass
+        self._register_volume_callback()
 
     def _unregister_callbacks(self):
         """Unhook device and volume notifications."""
-        try:
-            if self._device_callback and self._enumerator:
+        if self._device_callback and self._enumerator:
+            try:
                 self._enumerator.UnregisterEndpointNotificationCallback(self._device_callback)
-                self._device_callback = None
+            except Exception as e:
+                logging.warning("Failed to unregister microphone device callback: %s", e)
+            self._device_callback = None
 
-            if self._volume_callback and self._microphone_interface:
+        self._unregister_volume_callback()
+
+    def _register_volume_callback(self):
+        if self._volume_callback:
+            return
+        volume = self.get_microphone_interface()
+        if volume is None:
+            return
+        try:
+            callback = _SharedVolumeCallback(self)
+            volume.RegisterControlChangeNotify(callback)
+            self._volume_callback = callback
+        except Exception as e:
+            logging.warning("Failed to register microphone volume callback: %s", e)
+
+    def _unregister_volume_callback(self):
+        if self._volume_callback and self._microphone_interface:
+            try:
                 self._microphone_interface.UnregisterControlChangeNotify(self._volume_callback)
-                self._volume_callback = None
-        except Exception:
-            pass
+            except Exception as e:
+                logging.warning("Failed to unregister microphone volume callback: %s", e)
+        self._volume_callback = None
 
     def _on_volume_change(self):
         """Push volume updates to all widgets."""
@@ -150,35 +168,12 @@ class AudioInputService(QObject):
 
     def _on_device_change(self):
         """Handle audio device add/remove/change."""
-        # Unregister old volume callback
-        if self._volume_callback and self._microphone_interface:
-            try:
-                self._microphone_interface.UnregisterControlChangeNotify(self._volume_callback)
-            except:
-                pass
-            self._volume_callback = None
-
-        # Clear cached data and interface
+        self._unregister_volume_callback()
         self._invalidate_cache()
         self._microphone_interface = None
 
-        # Get new microphone (may be None if no mic connected)
-        mic = self._get_microphone_device()
-        if mic:
-            try:
-                self._microphone_interface = mic.EndpointVolume
-                with self._cache_lock:
-                    self._cached_microphone = mic
-            except:
-                pass
-
-        # Re-register volume callback if we have a mic
-        if self._widgets and self._microphone_interface:
-            try:
-                self._volume_callback = _SharedVolumeCallback(self)
-                self._microphone_interface.RegisterControlChangeNotify(self._volume_callback)
-            except Exception:
-                pass
+        if self._widgets:
+            self._register_volume_callback()
 
         # Notify all widgets
         for widget in self._widgets[:]:
